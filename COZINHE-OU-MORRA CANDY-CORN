@@ -1,0 +1,262 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LP = Players.LocalPlayer
+local ZAP
+pcall(function() ZAP = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("ClientRemotes")) end)
+
+if LP.PlayerGui:FindFirstChild("CookDieGod_Master") then
+    LP.PlayerGui.CookDieGod_Master:Destroy()
+end
+
+local sg = Instance.new("ScreenGui")
+sg.Name = "CookDieGod_Master"
+sg.ResetOnSpawn = false
+sg.Parent = LP.PlayerGui
+sg.IgnoreGuiInset = true
+
+local main = Instance.new("Frame", sg)
+main.Size = UDim2.new(0, 160, 0, 130)
+main.Position = UDim2.new(0.05, 0, 0.4, 0)
+main.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+main.Active = true
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
+local borda = Instance.new("UIStroke", main)
+borda.Color = Color3.fromRGB(200, 100, 0)
+borda.Thickness = 2
+
+local btnLobby = Instance.new("TextButton", main)
+btnLobby.Size = UDim2.new(0, 140, 0, 35)
+btnLobby.Position = UDim2.new(0, 10, 0, 10)
+btnLobby.Text = "AUTO LOBBY: ON"
+btnLobby.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+btnLobby.TextColor3 = Color3.new(1, 1, 1)
+btnLobby.Font = Enum.Font.GothamBold
+btnLobby.TextSize = 11
+Instance.new("UICorner", btnLobby).CornerRadius = UDim.new(0, 6)
+
+local btnFarm = Instance.new("TextButton", main)
+btnFarm.Size = UDim2.new(0, 140, 0, 35)
+btnFarm.Position = UDim2.new(0, 10, 0, 50)
+btnFarm.Text = "AUTO FARM: ON"
+btnFarm.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+btnFarm.TextColor3 = Color3.new(1, 1, 1)
+btnFarm.Font = Enum.Font.GothamBold
+btnFarm.TextSize = 11
+Instance.new("UICorner", btnFarm).CornerRadius = UDim.new(0, 6)
+
+local lblStatus = Instance.new("TextLabel", main)
+lblStatus.Size = UDim2.new(0, 140, 0, 20)
+lblStatus.Position = UDim2.new(0, 10, 0, 95)
+lblStatus.BackgroundTransparency = 1
+lblStatus.Text = "Status: Procurando Lobby..."
+lblStatus.TextColor3 = Color3.fromRGB(180, 180, 180)
+lblStatus.Font = Enum.Font.Gotham
+lblStatus.TextSize = 9
+
+-- Arrasto da GUI
+local drag = false
+local ds, sp
+main.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        drag = true; ds = i.Position; sp = main.Position
+        i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then drag = false end end)
+    end
+end)
+UserInputService.InputChanged:Connect(function(i)
+    if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+        main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + (i.Position.X - ds.X), sp.Y.Scale, sp.Y.Offset + (i.Position.Y - ds.Y))
+    end
+end)
+UserInputService.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end
+end)
+
+local function clicar(x, y)
+    pcall(function()
+        VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
+        task.wait(0.1)
+        VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1)
+    end)
+end
+
+local function estaNoLobby()
+    local lobby = workspace:FindFirstChild("Lobby")
+    local abandonada = lobby and lobby:FindFirstChild("Abandoned House")
+    local varanda = abandonada and abandonada:FindFirstChild("BrokenPorch")
+    return varanda and varanda:FindFirstChild("Porch") ~= nil
+end
+
+-- ==========================================
+-- AUTO LOBBY
+-- ==========================================
+local monitorLigado = true
+local processando = false
+
+task.spawn(function()
+    while true do
+        if monitorLigado and not processando then
+            if estaNoLobby() then
+                processando = true
+                lblStatus.Text = "Status: No Lobby! Iniciando..."
+                
+                task.wait(7)
+
+                if not monitorLigado then processando = false continue end
+                lblStatus.Text = "Status: Clicando JOGAR..."
+                clicar(422, 355)
+                task.wait(1)
+
+                if not monitorLigado then processando = false continue end
+                lblStatus.Text = "Status: Reduzindo..."
+                for i = 1, 4 do
+                    clicar(390, 205)
+                    task.wait(0.3)
+                end
+                task.wait(1)
+
+                if not monitorLigado then processando = false continue end
+                lblStatus.Text = "Status: Clicando CRIAR..."
+                clicar(422, 330)
+                
+                lblStatus.Text = "Status: Criando (aguarde)..."
+                task.wait(10)
+                processando = false
+            else
+                lblStatus.Text = "Status: Na partida"
+            end
+        end
+        task.wait(1)
+    end
+end)
+
+btnLobby.MouseButton1Click:Connect(function()
+    monitorLigado = not monitorLigado
+    if monitorLigado then
+        btnLobby.Text = "AUTO LOBBY: ON"
+        btnLobby.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+        lblStatus.Text = "Status: Monitorando..."
+    else
+        btnLobby.Text = "AUTO LOBBY: OFF"
+        btnLobby.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        lblStatus.Text = "Status: Lobby Desligado"
+    end
+end)
+
+-- ==========================================
+-- AUTO FARM + FUGA DE SALA VAZIA
+-- ==========================================
+local farmAtivo = true
+local loopFarm = nil
+local tempoSemDoce = 0
+local fugindo = false -- Trava pra não bugar a rotina de saída
+
+local function procurarDoce()
+    local char = LP.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return nil end
+    
+    local rootPos = char.HumanoidRootPart.Position
+    local doceMaisProximo = nil
+    local menorDist = math.huge
+
+    for _, v in pairs(workspace:GetDescendants()) do
+        if v.Name == "Candy Corn" or v.Name == "CandyCorn" or v.Name == "Candy_Corn" then
+            local pos = nil
+            if v:IsA("BasePart") then pos = v.Position
+            elseif v.PrimaryPart then pos = v.PrimaryPart.Position
+            elseif v:FindFirstChildWhichIsA("BasePart") then pos = v:FindFirstChildWhichIsA("BasePart").Position end
+
+            if pos then
+                local dist = (rootPos - pos).Magnitude
+                if dist < menorDist then
+                    menorDist = dist
+                    doceMaisProximo = v
+                end
+            end
+        end
+    end
+    return doceMaisProximo
+end
+
+local function loop()
+    while farmAtivo do
+        local char = LP.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local doce = procurarDoce()
+            
+            if doce then
+                tempoSemDoce = 0 
+                
+                local posFinal = nil
+                if doce:IsA("BasePart") then posFinal = doce.Position
+                elseif doce.PrimaryPart then posFinal = doce.PrimaryPart.Position
+                elseif doce:FindFirstChildWhichIsA("BasePart") then posFinal = doce:FindFirstChildWhichIsA("BasePart").Position end
+
+                if posFinal then
+                    char.HumanoidRootPart.CFrame = CFrame.new(posFinal + Vector3.new(0, 3, 0))
+                    task.wait(0.15) 
+                    
+                    local tempoEspera = 0
+                    while doce.Parent ~= nil and tempoEspera < 0.5 do
+                        task.wait(0.05)
+                        tempoEspera = tempoEspera + 0.05
+                    end
+                end
+            else
+                -- NÃO ACHOU DOCE
+                if not estaNoLobby() and not fugindo then
+                    tempoSemDoce = tempoSemDoce + 1
+                    lblStatus.Text = "Status: Sem doce ("..tempoSemDoce.."/8)"
+                    
+                    if tempoSemDoce >= 8 then
+                        fugindo = true
+                        tempoSemDoce = 0
+                        
+                        lblStatus.Text = "Status: Resetando..."
+                        if ZAP and ZAP.resetCharacter then
+                            pcall(function() ZAP.resetCharacter.fire() end)
+                        end
+                        
+                        task.wait(2)
+                        
+                        lblStatus.Text = "Status: Clicando Sair (1)..."
+                        clicar(293, 358)
+                        
+                        task.wait(2)
+                        
+                        lblStatus.Text = "Status: Confirmando (2)..."
+                        clicar(372, 225)
+                        
+                        task.wait(5) -- Espera carregar o lobby antes de soltar o 'fugindo'
+                        fugindo = false
+                    end
+                else
+                    tempoSemDoce = 0
+                end
+                task.wait(1)
+            end
+        else
+            task.wait(0.5)
+        end
+        task.wait() 
+    end
+end
+
+loopFarm = task.spawn(loop)
+
+btnFarm.MouseButton1Click:Connect(function()
+    farmAtivo = not farmAtivo
+    if farmAtivo then
+        btnFarm.Text = "AUTO FARM: ON"
+        btnFarm.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+        if not loopFarm or loopFarm.Status == Enum.Status.Suspended or loopFarm.Status == Enum.Status.Dead then
+            loopFarm = task.spawn(loop)
+        end
+    else
+        btnFarm.Text = "AUTO FARM: OFF"
+        btnFarm.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    end
+end)
